@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt - Pharmacy POS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Courier New', monospace;
+        }
+        .receipt-container {
+            max-width: 500px;
+            margin: 2rem auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            padding: 2rem;
+        }
+        .receipt-header {
+            text-align: center;
+            border-bottom: 2px dashed #dee2e6;
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+        }
+        .receipt-item {
+            border-bottom: 1px dashed #dee2e6;
+            padding: 0.5rem 0;
+        }
+        .receipt-totals {
+            border-top: 2px dashed #dee2e6;
+            padding-top: 1rem;
+            margin-top: 1rem;
+        }
+        .barcode {
+            font-family: 'Libre Barcode 128', cursive;
+            font-size: 2rem;
+            text-align: center;
+            margin: 1rem 0;
+        }
+        .thank-you {
+            text-align: center;
+            font-style: italic;
+            color: #6c757d;
+            margin-top: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <div class="receipt-container">
+            <!-- Header -->
+            <div class="receipt-header">
+                <h2 class="mb-1">PHARMACY POS</h2>
+                <p class="text-muted mb-1">123 Medical Street, Healthcare City</p>
+                <p class="text-muted mb-0">Phone: (555) 123-4567</p>
+                <p class="text-muted">Email: pharmacy@example.com</p>
+            </div>
+
+            <!-- Transaction Details -->
+            <div class="row mb-3">
+                <div class="col-6">
+                    <strong>Receipt #:</strong> {{ sale.transaction_id }}
+                </div>
+                <div class="col-6 text-end">
+                    <strong>Date:</strong> {{ sale.sale_date.strftime('%Y-%m-%d %H:%M') }}
+                </div>
+            </div>
+
+            <!-- Customer Info -->
+            {% if sale.customer %}
+            <div class="row mb-3">
+                <div class="col-12">
+                    <strong>Customer:</strong> {{ sale.customer.name }}
+                    {% if sale.customer.phone %}<br><small>Phone: {{ sale.customer.phone }}</small>{% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Items -->
+            <div class="mb-3">
+                <h6 class="border-bottom pb-2">ITEMS</h6>
+                {% for item in sale.items %}
+                <div class="receipt-item">
+                    <div class="row">
+                        <div class="col-8">
+                            {{ item.medication.name }}
+                            {% if item.medication.generic_name %}
+                            <br><small class="text-muted">{{ item.medication.generic_name }}</small>
+                            {% endif %}
+                        </div>
+                        <div class="col-4 text-end">
+                            {{ item.quantity }} x ${{ "%.2f"|format(item.unit_price) }}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-12 text-end">
+                            <strong>${{ "%.2f"|format(item.total_price) }}</strong>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Totals -->
+            <div class="receipt-totals">
+                <div class="row">
+                    <div class="col-6">Subtotal:</div>
+                    <div class="col-6 text-end">${{ "%.2f"|format(sale.total_amount - sale.tax_amount + sale.discount_amount) }}</div>
+                </div>
+                {% if sale.discount_amount > 0 %}
+                <div class="row">
+                    <div class="col-6">Discount:</div>
+                    <div class="col-6 text-end">-${{ "%.2f"|format(sale.discount_amount) }}</div>
+                </div>
+                {% endif %}
+                {% if sale.tax_amount > 0 %}
+                <div class="row">
+                    <div class="col-6">Tax:</div>
+                    <div class="col-6 text-end">${{ "%.2f"|format(sale.tax_amount) }}</div>
+                </div>
+                {% endif %}
+                <div class="row mt-2">
+                    <div class="col-6"><strong>TOTAL:</strong></div>
+                    <div class="col-6 text-end"><strong>${{ "%.2f"|format(sale.total_amount) }}</strong></div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-6">Payment Method:</div>
+                    <div class="col-6 text-end text-uppercase">{{ sale.payment_method }}</div>
+                </div>
+            </div>
+
+            <!-- Barcode -->
+            <div class="barcode">
+                *{{ sale.transaction_id }}*
+            </div>
+
+            <!-- Footer -->
+            <div class="thank-you">
+                <p>Thank you for your purchase!</p>
+                <p class="small">Please keep this receipt for your records</p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="row mt-4">
+                <div class="col-6">
+                    <a href="{{ url_for('print_receipt', sale_id=sale.id) }}" class="btn btn-outline-primary w-100" target="_blank">
+                        <i class="fas fa-print"></i> Print
+                    </a>
+                </div>
+                <div class="col-6">
+                    <a href="{{ url_for('transactions') }}" class="btn btn-secondary w-100">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

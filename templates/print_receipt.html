@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Print Receipt - Pharmacy POS</title>
+    <style>
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .print-receipt, .print-receipt * {
+                visibility: visible;
+            }
+            .print-receipt {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+        body {
+            font-family: 'Courier New', monospace;
+            background: white;
+        }
+        .print-receipt {
+            width: 80mm;
+            margin: 0 auto;
+            padding: 10px;
+            font-size: 12px;
+        }
+        .receipt-header {
+            text-align: center;
+            border-bottom: 1px dashed #000;
+            padding-bottom: 5px;
+            margin-bottom: 5px;
+        }
+        .receipt-item {
+            border-bottom: 1px dashed #ccc;
+            padding: 3px 0;
+        }
+        .receipt-totals {
+            border-top: 1px dashed #000;
+            padding-top: 5px;
+            margin-top: 5px;
+        }
+        .barcode {
+            font-family: 'Libre Barcode 128', cursive;
+            font-size: 20px;
+            text-align: center;
+            margin: 10px 0;
+        }
+        .text-right {
+            text-align: right;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .thank-you {
+            text-align: center;
+            font-style: italic;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body onload="window.print()">
+    <div class="print-receipt">
+        <!-- Header -->
+        <div class="receipt-header">
+            <h3 style="margin: 0; font-size: 14px;">PHARMACY POS</h3>
+            <p style="margin: 2px 0;">123 Medical Street</p>
+            <p style="margin: 2px 0;">Phone: (555) 123-4567</p>
+        </div>
+
+        <!-- Transaction Details -->
+        <div style="margin: 5px 0;">
+            <div><strong>Receipt:</strong> {{ sale.transaction_id }}</div>
+            <div><strong>Date:</strong> {{ sale.sale_date.strftime('%Y-%m-%d %H:%M') }}</div>
+            {% if sale.customer %}
+            <div><strong>Customer:</strong> {{ sale.customer.name }}</div>
+            {% endif %}
+        </div>
+
+        <!-- Items -->
+        <div style="margin: 5px 0;">
+            <div style="border-bottom: 1px solid #000; padding-bottom: 2px; margin-bottom: 3px;">
+                <strong>ITEMS</strong>
+            </div>
+            {% for item in sale.items %}
+            <div class="receipt-item">
+                <div>{{ item.medication.name|truncate(20) }}</div>
+                <div>{{ item.quantity }} x ${{ "%.2f"|format(item.unit_price) }} = ${{ "%.2f"|format(item.total_price) }}</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Totals -->
+        <div class="receipt-totals">
+            <div>Subtotal: ${{ "%.2f"|format(sale.total_amount - sale.tax_amount + sale.discount_amount) }}</div>
+            {% if sale.discount_amount > 0 %}
+            <div>Discount: -${{ "%.2f"|format(sale.discount_amount) }}</div>
+            {% endif %}
+            {% if sale.tax_amount > 0 %}
+            <div>Tax: ${{ "%.2f"|format(sale.tax_amount) }}</div>
+            {% endif %}
+            <div style="border-top: 1px solid #000; margin-top: 3px; padding-top: 3px;">
+                <strong>TOTAL: ${{ "%.2f"|format(sale.total_amount) }}</strong>
+            </div>
+            <div>Payment: {{ sale.payment_method|upper }}</div>
+        </div>
+
+        <!-- Barcode -->
+        <div class="barcode">
+            *{{ sale.transaction_id }}*
+        </div>
+
+        <!-- Footer -->
+        <div class="thank-you">
+            <div>Thank you for your purchase!</div>
+            <div>Please keep this receipt</div>
+        </div>
+    </div>
+
+    <div class="no-print" style="text-align: center; margin-top: 20px;">
+        <button onclick="window.print()" class="btn btn-primary">
+            <i class="fas fa-print"></i> Print Again
+        </button>
+        <button onclick="window.close()" class="btn btn-secondary">
+            <i class="fas fa-times"></i> Close
+        </button>
+    </div>
+</body>
+</html>
